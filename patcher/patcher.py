@@ -1,12 +1,20 @@
 # nuitka-project: --product-name=Katana ZERO ITA
+# nuitka-project: --company-name=zWolfrost
 # nuitka-project-set: PATCHER_VERSION = "1.4.0"
 # nuitka-project: --product-version={PATCHER_VERSION}
-# nuitka-project-if: {OS} == "Windows":
-#   nuitka-project: --output-filename=Katana_ZERO_ITA_v{PATCHER_VERSION}-win.exe
-# nuitka-project-else:
-#   nuitka-project: --output-filename=Katana_ZERO_ITA_v{PATCHER_VERSION}-linux.bin
 
-# nuitka-project: --mode=onefile
+# nuitka-project-if: {OS} == "Windows":
+#   nuitka-project: --mode=onefile
+#   nuitka-project: --include-windows-runtime-dlls=yes
+#   nuitka-project: --output-filename=Katana_ZERO_ITA_v{PATCHER_VERSION}-win.exe
+#   nuitka-project: --windows-console-mode=hide
+#   nuitka-project: --windows-icon-from-ico=icon.png
+# nuitka-project-else:
+#   nuitka-project: --mode=app-dist
+#   nuitka-project: --linux-create-installer
+#   nuitka-project: --linux-installer-output=Katana_ZERO_ITA_v{PATCHER_VERSION}-linux.AppImage
+#   nuitka-project: --linux-app-icon=icon.png
+#   nuitka-project: --linux-app-license=MIT
 
 # nuitka-project-set: GUI = True
 
@@ -31,7 +39,6 @@
 # nuitka-project: --nofollow-import-to=language_tool_python
 
 # nuitka-project: --include-data-files=*.png=./
-# nuitka-project: --windows-icon-from-ico=icon.png
 
 import os
 import ssl
@@ -276,7 +283,7 @@ if strindex.gui is not None:
 
 if __name__ == "__main__":
 	if strindex.gui is not None:
-		KatanaZeroPatchGUI()
+		sys.exit(KatanaZeroPatchGUI().exec())
 	else:
 		game_dir = get_game_dir(sys.argv[0])
 
