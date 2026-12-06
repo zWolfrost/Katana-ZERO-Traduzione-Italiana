@@ -7,7 +7,7 @@
 #   nuitka-project: --mode=onefile
 #   nuitka-project: --include-windows-runtime-dlls=yes
 #   nuitka-project: --output-filename=Katana_ZERO_ITA_v{PATCHER_VERSION}-win.exe
-#   nuitka-project: --windows-console-mode=hide
+#   nuitka-project: --windows-console-mode=disable
 #   nuitka-project: --windows-icon-from-ico=icon.png
 # nuitka-project-else:
 #   nuitka-project: --mode=app-dist
