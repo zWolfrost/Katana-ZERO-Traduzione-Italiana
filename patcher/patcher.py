@@ -99,14 +99,16 @@ def get_possible_kz_location() -> str | None:
 	""" Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste. """
 
 	# Percorsi possibili per Katana ZERO.exe
-	POSSIBLE_LOCATIONS = [
-		sys.argv[1],
+	possible_locations = [
 		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO/Katana ZERO.exe",
 		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO/Katana ZERO.exe",
 		"~/.steam/steam/steamapps/common/Katana ZERO/Katana ZERO.exe"
 	]
 
-	for path in POSSIBLE_LOCATIONS:
+	if len(sys.argv) > 1:
+		possible_locations.append(sys.argv[1])
+
+	for path in possible_locations:
 		path = Path(os.path.expandvars(path)).expanduser()
 		if path.is_file():
 			return path.resolve().as_posix()
