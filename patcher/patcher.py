@@ -47,21 +47,20 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-import pyxdelta
 import strindex
 
 # Formato degli URL dei file di patch.
-DOWNLOAD_ROOT = "https://raw.githubusercontent.com/zWolfrost/Katana-ZERO-Traduzione-Italiana/main/patches/"
-KZ_EXE_STRINDEX_URL = DOWNLOAD_ROOT + "kz_exe5.gz"
-DATAWIN_XDELTA_URL_FMT = DOWNLOAD_ROOT + "datawin_{id}.xdelta"
+DOWNLOAD_ROOT = "https://raw.githubusercontent.com/zWolfrost/Katana-ZERO-Traduzione-Italiana/main/patches_v5/"
+KZ_EXE_URL = DOWNLOAD_ROOT + "kz_exe.txt.gz"
+KZ_DATAWIN_URL_FMT = DOWNLOAD_ROOT + "kz_datawin_{id}.txt.gz"
 
-def get_file_hash(file: str) -> str:
+def get_file_hash(filepath: str) -> str:
 	""" Restituisci il CRC32 del file. """
-	return strindex.utils.FileBuffer.read(file).hash
+	return strindex.utils.FileBuffer.read(filepath).hash
 
-def get_file_bak_filepath(file: str) -> str:
+def get_file_bak_filepath(filepath: str) -> str:
 	""" Usa il CRC32 del file per creare un filename di backup unico. """
-	return file + strindex.utils.FileBuffer.read(file).hash_backup_suffix
+	return filepath + strindex.utils.FileBuffer.read(filepath).hash_backup_suffix
 
 def download_if_needed(url: str) -> str:
 	""" Se non esiste già nella cartella attuale, scarica il file. """
@@ -87,11 +86,21 @@ def download_if_needed(url: str) -> str:
 			return download_if_needed(url)
 		raise ValueError(f"Errore durante il download del file all'url \"{url}\": {e}") from e
 
+def download_and_update_external_files(strindex_filepath: str) -> None:
+	kz_datawin_strindex = strindex.utils.Strindex.read(strindex_filepath)
+
+	for i in range(kz_datawin_strindex.count):
+		kz_datawin_strindex.strings[i] = download_if_needed(DOWNLOAD_ROOT + kz_datawin_strindex.strings[i])
+		kz_datawin_strindex.external[kz_datawin_strindex.strings[i]] = None
+
+	kz_datawin_strindex.write(strindex_filepath)
+
 def get_possible_kz_location() -> str | None:
 	""" Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste. """
 
 	# Percorsi possibili per Katana ZERO.exe
 	POSSIBLE_LOCATIONS = [
+		sys.argv[1],
 		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO/Katana ZERO.exe",
 		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO/Katana ZERO.exe",
 		"~/.steam/steam/steamapps/common/Katana ZERO/Katana ZERO.exe"
@@ -103,10 +112,10 @@ def get_possible_kz_location() -> str | None:
 			return path.resolve().as_posix()
 	return None
 
-def get_game_dir(katanazero_filepath: str) -> str:
+def get_game_dir(kz_exe_filepath: str) -> str:
 	""" Controlla se i file di gioco da patchare esistono, e restituisci la cartella di gioco. """
 
-	game_dir = Path(katanazero_filepath).parent.resolve().as_posix()
+	game_dir = Path(kz_exe_filepath).parent.resolve().as_posix()
 
 	for filepath in get_game_files(game_dir):
 		filepath = Path(filepath)
@@ -154,9 +163,9 @@ def remove(game_dir: str) -> str:
 def remove_and_patch(game_dir: str) -> str:
 	""" Rimuovi la patch (se già presente) e poi (ri)applicala. """
 
-	katanazero_filepath, datawin_filepath = get_game_files(game_dir)
+	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
-	strindex.utils.Progress.init_global_instance(16, priority=1)
+	strindex.utils.Progress.init_global_instance(24, priority=1)
 
 	# Rimuovi la patch precedente (se esiste)
 	try:
@@ -170,7 +179,8 @@ def remove_and_patch(game_dir: str) -> str:
 
 	# Scarica il file di patch strindex per Katana ZERO.exe
 	try:
-		katanazero_strindex_filepath = download_if_needed(KZ_EXE_STRINDEX_URL)
+		kz_exe_strindex_filepath = download_if_needed(KZ_EXE_URL)
+		strindex.utils.Progress.global_instance()
 	except urllib.error.HTTPError as e:
 		if e.code == 404:
 			e.msg = (
@@ -179,11 +189,9 @@ def remove_and_patch(game_dir: str) -> str:
 			)
 		raise
 
-	strindex.utils.Progress.global_instance()
-
 	# Patcha Katana ZERO.exe
 	try:
-		strindex.core.patch(katanazero_filepath, katanazero_strindex_filepath, None)
+		strindex.core.patch(kz_exe_filepath, kz_exe_strindex_filepath, None)
 	except ValueError as e:
 		if ".strdex" in str(e):
 			raise ValueError(
@@ -196,38 +204,26 @@ def remove_and_patch(game_dir: str) -> str:
 	print('Il file "Katana ZERO.exe" è stato patchato con successo.')
 
 	# Calcola l'hash di data.win
-	datawin_xdelta_id = get_file_hash(datawin_filepath)
-
+	datawin_hash = get_file_hash(kz_datawin_filepath)
 	strindex.utils.Progress.global_instance()
 
-	# Scarica il file xdelta giusto per data.win
+	# Scarica il file di patch strindex giusto per data.win
 	try:
-		datawin_xdelta_filepath = download_if_needed(DATAWIN_XDELTA_URL_FMT.format(id=datawin_xdelta_id))
+		kz_datawin_strindex_filepath = download_if_needed(KZ_DATAWIN_URL_FMT.format(id=datawin_hash))
+		strindex.utils.Progress.global_instance()
+
+		download_and_update_external_files(kz_datawin_strindex_filepath)
+		strindex.utils.Progress.global_instance()
 	except urllib.error.HTTPError as e:
 		if e.code == 404:
 			return (
-				'File di patch per "data.win" non trovato. '
+				'File di patch per "data.win" non trovati. '
 				"La traduzione è stata applicata ma alcune lettere potrebbero avere accenti sbagliati. "
 				"Assicurati di avere la versione più recente del gioco E di questo programma."
 			)
 		raise
 
-	strindex.utils.Progress.global_instance()
-
-	# Crea un backup di data.win
-	datawin_bak_filepath = datawin_filepath + ".bak"
-	Path(datawin_filepath).rename(datawin_bak_filepath)
-
-	# Patcha data.win
-	pyxdelta.decode(datawin_bak_filepath, datawin_xdelta_filepath, datawin_filepath)
-	print('Il file "data.win" è stato patchato con successo.')
-
-	strindex.utils.Progress.global_instance()
-
-	# Rinomina il backup di data.win
-	Path(datawin_bak_filepath).rename(get_file_bak_filepath(datawin_filepath))
-
-	strindex.utils.Progress.global_instance()
+	strindex.core.patch(kz_datawin_filepath, kz_datawin_strindex_filepath, None)
 
 	return "Patch completata con successo."
 
