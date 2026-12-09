@@ -54,14 +54,6 @@ DOWNLOAD_ROOT = "https://raw.githubusercontent.com/zWolfrost/Katana-ZERO-Traduzi
 KZ_EXE_URL = DOWNLOAD_ROOT + "kz_exe.txt.gz"
 KZ_DATAWIN_URL_FMT = DOWNLOAD_ROOT + "kz_datawin_{id}.txt.gz"
 
-def get_file_hash(filepath: str) -> str:
-	""" Restituisci il CRC32 del file. """
-	return strindex.utils.FileBuffer.read(filepath).hash
-
-def get_file_bak_filepath(filepath: str) -> str:
-	""" Usa il CRC32 del file per creare un filename di backup unico. """
-	return filepath + strindex.utils.FileBuffer.read(filepath).hash_backup_suffix
-
 def download_if_needed(url: str) -> str:
 	""" Se non esiste già nella cartella attuale, scarica il file. """
 
@@ -99,17 +91,14 @@ def get_possible_kz_location() -> str | None:
 	""" Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste. """
 
 	# Percorsi possibili per Katana ZERO.exe
-	possible_locations = [
+	POSSIBLE_LOCATIONS = [
 		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO/Katana ZERO.exe",
 		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO/Katana ZERO.exe",
 		"~/.steam/steam/steamapps/common/Katana ZERO/Katana ZERO.exe"
-	]
+	] + list(sys.argv)
 
-	if len(sys.argv) > 1:
-		possible_locations.append(sys.argv[1])
-
-	for path in possible_locations:
-		path = Path(os.path.expandvars(path)).expanduser()
+	for path in POSSIBLE_LOCATIONS:
+		path = Path(os.path.expandvars(path)).parent / "Katana ZERO.exe"
 		if path.is_file():
 			return path.resolve().as_posix()
 	return None
@@ -137,6 +126,8 @@ def get_game_files(game_dir: str) -> tuple[str, str]:
 def remove(game_dir: str) -> str:
 	""" Rimuove la patch dai file di gioco, ripristinando i backup se esistono. """
 
+	strindex.utils.Progress.init_global_instance(1, priority=1)
+
 	has_backup = False
 
 	# Ripristina i file di gioco dai backup
@@ -157,25 +148,22 @@ def remove(game_dir: str) -> str:
 	if not has_backup:
 		raise FileNotFoundError(
 			"Nessun backup trovato. "
-			"Se hai già rimosso la patch, ignora questo messaggio."
+			"Se credi sia un errore, per favore verifica i file di gioco tramite Steam, "
+			"o reinstalla il gioco da capo."
 		)
 
 	return "I file che avevano backup esistenti sono stati ripristinati, e i backup sono stati rimossi."
 
-def remove_and_patch(game_dir: str) -> str:
+def patch(game_dir: str) -> str:
 	""" Rimuovi la patch (se già presente) e poi (ri)applicala. """
-
-	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
 	strindex.utils.Progress.init_global_instance(24, priority=1)
 
-	# Rimuovi la patch precedente (se esiste)
-	try:
-		remove(game_dir)
-	except FileNotFoundError:
-		print("Nessuna patch precedente da rimuovere.")
-	else:
-		print("Patch precedente rimossa con successo.")
+	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
+
+	# Controlla se la patch è già stata applicata
+	if b".strdex" in Path(kz_exe_filepath).read_bytes():
+		raise ValueError("La patch è stata già applicata in precedenza.")
 
 	strindex.utils.Progress.global_instance()
 
@@ -192,21 +180,12 @@ def remove_and_patch(game_dir: str) -> str:
 		raise
 
 	# Patcha Katana ZERO.exe
-	try:
-		strindex.core.patch(kz_exe_filepath, kz_exe_strindex_filepath, None)
-	except ValueError as e:
-		if ".strdex" in str(e):
-			raise ValueError(
-				"La patch è stata già applicata in precedenza, e nessun backup è stato trovato. "
-				"Se credi sia un errore, per favore verifica i file di gioco tramite Steam, "
-				"o reinstalla il gioco da capo."
-			) from None
-		raise
+	strindex.core.patch(kz_exe_filepath, kz_exe_strindex_filepath, None)
 
 	print('Il file "Katana ZERO.exe" è stato patchato con successo.')
 
 	# Calcola l'hash di data.win
-	datawin_hash = get_file_hash(kz_datawin_filepath)
+	datawin_hash = strindex.utils.FileBuffer.read(kz_datawin_filepath).hash
 	strindex.utils.Progress.global_instance()
 
 	# Scarica il file di patch strindex giusto per data.win
@@ -226,6 +205,8 @@ def remove_and_patch(game_dir: str) -> str:
 		raise
 
 	strindex.core.patch(kz_datawin_filepath, kz_datawin_strindex_filepath, None)
+
+	print('Il file "data.win" è stato patchato con successo.')
 
 	return "Patch completata con successo."
 
@@ -250,7 +231,7 @@ if strindex.gui is not None:
 			self.create_action_button(
 				text="Esegui Patch",
 				progress_text="Patch in corso... %p%",
-				callback=lambda f: remove_and_patch(get_game_dir(f)),
+				callback=lambda f: patch(get_game_dir(f)),
 			)
 
 			self.create_action_button(
@@ -283,12 +264,12 @@ if __name__ == "__main__":
 	if strindex.gui is not None:
 		sys.exit(KatanaZeroPatchGUI().exec())
 	else:
-		game_dir = get_game_dir(sys.argv[0])
+		game_dir = get_game_dir(get_possible_kz_location())
 
 		try:
 			remove(game_dir)
 			print("Patch precedente rimossa con successo.")
 		except FileNotFoundError:
-			remove_and_patch(game_dir)
+			patch(game_dir)
 
 		input("Premi invio per chiudere il programma...")
