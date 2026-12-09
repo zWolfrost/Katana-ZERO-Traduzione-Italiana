@@ -41,8 +41,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-import strindex
 from PySide6 import QtCore, QtGui, QtWidgets
+
+import strindex
 from strindex.filetypes.pe import SECTION_NAME
 
 # Formato degli URL dei file di patch.
@@ -99,8 +100,9 @@ def get_possible_game_dir() -> str | None:
 	POSSIBLE_LOCATIONS = [
 		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO",
 		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO",
-		"~/.steam/steam/steamapps/common/Katana ZERO"
-	] + list(sys.argv)
+		"~/.steam/steam/steamapps/common/Katana ZERO",
+		*list(sys.argv)
+	]
 
 	for path in POSSIBLE_LOCATIONS:
 		path = os.path.expandvars(path)
