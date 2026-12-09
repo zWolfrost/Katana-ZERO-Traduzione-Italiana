@@ -48,6 +48,7 @@ import urllib.request
 from pathlib import Path
 
 import strindex
+from strindex.filetypes.pe import SECTION_NAME
 
 # Formato degli URL dei file di patch.
 DOWNLOAD_ROOT = "https://raw.githubusercontent.com/zWolfrost/Katana-ZERO-Traduzione-Italiana/main/patches_v5/"
@@ -162,7 +163,7 @@ def patch(game_dir: str) -> str:
 	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
 	# Controlla se la patch è già stata applicata
-	if b".strdex" in Path(kz_exe_filepath).read_bytes():
+	if SECTION_NAME.ljust(8, b"\x00") in Path(kz_exe_filepath).read_bytes():
 		raise ValueError("La patch è stata già applicata in precedenza.")
 
 	strindex.utils.Progress.global_instance()
@@ -204,6 +205,7 @@ def patch(game_dir: str) -> str:
 			)
 		raise
 
+	# Patcha data.win
 	strindex.core.patch(kz_datawin_filepath, kz_datawin_strindex_filepath, None)
 
 	print('Il file "data.win" è stato patchato con successo.')
