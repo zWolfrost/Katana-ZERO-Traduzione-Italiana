@@ -16,20 +16,14 @@
 #   nuitka-project: --linux-app-icon=icon.png
 #   nuitka-project: --linux-app-license=MIT
 
-# nuitka-project-set: GUI = True
-
-# nuitka-project-if: {GUI}:
-#   nuitka-project: --enable-plugin=pyside6
-#   nuitka-project: --noinclude-qt-plugins=egldeviceintegrations,iconengines,imageformats
-#   nuitka-project: --noinclude-qt-plugins=platformthemes,printsupport,tls,webview,xcbglintegrations
-#   nuitka-project: --noinclude-dlls=libQt6Network*
-#   nuitka-project: --noinclude-dlls=libQt6OpenGL*
-#   nuitka-project: --noinclude-dlls=libQt6Svg*
-#   nuitka-project: --noinclude-dlls=libQt6EglFS*
-#   nuitka-project: --windows-console-mode=disable
-# nuitka-project-else:
-#   nuitka-project: --nofollow-import-to=PySide6
-#   nuitka-project: --windows-console-mode=force
+# nuitka-project: --enable-plugin=pyside6
+# nuitka-project: --noinclude-qt-plugins=egldeviceintegrations,iconengines,imageformats
+# nuitka-project: --noinclude-qt-plugins=platformthemes,printsupport,tls,webview,xcbglintegrations
+# nuitka-project: --noinclude-dlls=libQt6Network*
+# nuitka-project: --noinclude-dlls=libQt6OpenGL*
+# nuitka-project: --noinclude-dlls=libQt6Svg*
+# nuitka-project: --noinclude-dlls=libQt6EglFS*
+# nuitka-project: --windows-console-mode=disable
 
 # nuitka-project: --nofollow-import-to=_hashlib
 # nuitka-project: --noinclude-dlls=libcrypto*
@@ -48,6 +42,7 @@ import urllib.request
 from pathlib import Path
 
 import strindex
+from PySide6 import QtCore, QtGui, QtWidgets
 from strindex.filetypes.pe import SECTION_NAME
 
 # Formato degli URL dei file di patch.
@@ -87,33 +82,32 @@ def download_and_update_external_files(strindex_filepath: str) -> None:
 
 	kz_datawin_strindex.write(strindex_filepath)
 
-def get_possible_kz_location() -> str | None:
-	""" Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste. """
-
-	# Percorsi possibili per Katana ZERO.exe
-	POSSIBLE_LOCATIONS = [
-		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO/Katana ZERO.exe",
-		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO/Katana ZERO.exe",
-		"~/.steam/steam/steamapps/common/Katana ZERO/Katana ZERO.exe"
-	] + list(sys.argv)
-
-	for path in POSSIBLE_LOCATIONS:
-		path = Path(os.path.expandvars(path)).parent / "Katana ZERO.exe"
-		if path.is_file():
-			return path.resolve().as_posix()
-	return None
-
-def get_game_dir(kz_exe_filepath: str) -> str:
+def is_game_dir(game_dir: str) -> bool:
 	""" Controlla se i file di gioco da patchare esistono, e restituisci la cartella di gioco. """
-
-	game_dir = Path(kz_exe_filepath).parent.resolve().as_posix()
 
 	for filepath in get_game_files(game_dir):
 		filepath = Path(filepath)
 		if not filepath.is_file():
-			raise FileNotFoundError(f'File "{filepath.name}" non trovato.')
+			return False
 
-	return game_dir
+	return True
+
+def get_possible_game_dir() -> str | None:
+	""" Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste. """
+
+	# Percorsi possibili per Katana ZERO.exe
+	POSSIBLE_LOCATIONS = [
+		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO",
+		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO",
+		"~/.steam/steam/steamapps/common/Katana ZERO"
+	] + list(sys.argv)
+
+	for path in POSSIBLE_LOCATIONS:
+		path = os.path.expandvars(path)
+		if is_game_dir(path):
+			return os.path.expandvars(path)
+
+	return None
 
 def get_game_files(game_dir: str) -> tuple[str, str]:
 	""" Restituisci i percorsi dei file di gioco da patchare. """
@@ -211,66 +205,49 @@ def patch(game_dir: str) -> str:
 
 	return "Patch completata con successo."
 
-if strindex.gui is not None:
-	from PySide6 import QtCore, QtGui, QtWidgets
+class KatanaZeroPatchGUI(strindex.gui.MainStrindexGUI):
+	def setup(self):
+		SELF_LOCATION = Path(__file__).parent.absolute()
 
-	class KatanaZeroPatchGUI(strindex.gui.MainStrindexGUI):
-		def setup(self):
-			SELF_LOCATION = Path(__file__).parent.absolute()
+		logo_pixmap = QtGui.QPixmap((SELF_LOCATION / "header.png").resolve().as_posix(), "PNG") \
+			.scaled(400, 200, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
+		logo_label = QtWidgets.QLabel(pixmap=logo_pixmap, alignment=QtCore.Qt.AlignmentFlag.AlignCenter)
+		self._widgets.append(logo_label)
+		self.create_padding(1)
 
-			logo_pixmap = QtGui.QPixmap((SELF_LOCATION / "header.png").resolve().as_posix(), "PNG") \
-				.scaled(400, 200, QtCore.Qt.AspectRatioMode.KeepAspectRatio)
-			logo_label = QtWidgets.QLabel(pixmap=logo_pixmap, alignment=QtCore.Qt.AlignmentFlag.AlignCenter)
-			self._widgets.append(logo_label)
-			self.create_padding(1)
+		dir_select = self.create_selection(
+			"Inserisci il percorso della cartella di gioco.",
+			"Seleziona Cartella",
+			lambda: self.browse_directories("Seleziona la cartella di gioco")
+		)[0]
 
-			line_edit = self.create_file_selection(
-				line_text="Inserisci il percorso del file eseguibile di Katana ZERO (Katana ZERO.exe)",
-				button_text="Seleziona file"
-			)[0]
+		self.create_action_button(text="Esegui Patch", progress_text="Patch in corso... %p%", callback=patch)
+		self.create_action_button(text="Rimuovi Patch", progress_text="Rimozione... %p%", callback=remove)
 
-			self.create_action_button(
-				text="Esegui Patch",
-				progress_text="Patch in corso... %p%",
-				callback=lambda f: patch(get_game_dir(f)),
-			)
+		description = QtWidgets.QLabel(
+			"Made with ♥ by <a href='https://github.com/zWolfrost'>Luca Russo</a>. "
+			"Per dettagli aggiuntivi, riferirsi a "
+			"<a href='https://github.com/zWolfrost/Katana-ZERO-Traduzione-Italiana'>questa pagina</a>."
+		)
+		description.setOpenExternalLinks(True)
+		self._widgets.append(description)
+		self.create_padding(1)
 
-			self.create_action_button(
-				text="Rimuovi Patch",
-				progress_text="Rimozione... %p%",
-				callback=lambda f: remove(get_game_dir(f)),
-			)
+		self.create_grid_layout(2).setColumnStretch(0, 1)
 
-			description = QtWidgets.QLabel(
-				"Made with ♥ by <a href='https://github.com/zWolfrost'>Luca Russo</a>. "
-				"Per dettagli aggiuntivi, riferirsi a "
-				"<a href='https://github.com/zWolfrost/Katana-ZERO-Traduzione-Italiana'>questa pagina</a>."
-			)
-			description.setOpenExternalLinks(True)
-			self._widgets.append(description)
-			self.create_padding(1)
+		self.setWindowTitle("Katana ZERO - Traduzione Italiana")
+		self.setWindowIcon(QtGui.QIcon((SELF_LOCATION / "icon.png").resolve().as_posix()))
 
-			self.create_grid_layout(2).setColumnStretch(0, 1)
+		self.set_custom_appearance()
+		self.set_custom_size()
+		self.resize(800, 0)
 
-			self.setWindowTitle("Katana ZERO - Traduzione Italiana")
-			self.setWindowIcon(QtGui.QIcon((SELF_LOCATION / "icon.png").resolve().as_posix()))
+		dir_select.setText(get_possible_game_dir() or "")
 
-			self.set_custom_appearance()
-			self.set_custom_size()
-			self.resize(800, 0)
-
-			line_edit.setText(get_possible_kz_location() or "")
+	def update_action_button(self):
+		enabled = is_game_dir(self._required[0].text())
+		for widget in self._actions:
+			widget.setEnabled(enabled)
 
 if __name__ == "__main__":
-	if strindex.gui is not None:
-		sys.exit(KatanaZeroPatchGUI().exec())
-	else:
-		game_dir = get_game_dir(get_possible_kz_location())
-
-		try:
-			remove(game_dir)
-			print("Patch precedente rimossa con successo.")
-		except FileNotFoundError:
-			patch(game_dir)
-
-		input("Premi invio per chiudere il programma...")
+	KatanaZeroPatchGUI().exec_and_exit()
