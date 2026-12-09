@@ -1,4 +1,4 @@
 hash = "87fceaf6"
 
 @f 010799ac
-<< texture44_edit.png
+<< kz_texture44_edit.png

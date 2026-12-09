@@ -59,11 +59,10 @@ def download_if_needed(url: str) -> str:
 	""" Se non esiste già nella cartella attuale, scarica il file. """
 
 	filename = Path(url).name
-	filepath = Path(filename)
 
-	if filepath.is_file():
+	if Path(filename).is_file():
 		print(f'Il file "{filename}" è già presente, salto il download.')
-		return filepath.absolute().as_posix()
+		return Path(filename).absolute().as_posix()
 
 	print(f'Scaricando "{filename}"...')
 
