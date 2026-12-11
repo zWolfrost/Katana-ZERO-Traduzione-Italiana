@@ -255,5 +255,8 @@ class KatanaZeroPatchGUI(strindex.gui.MainStrindexGUI):
 		for widget in self._actions:
 			widget.setEnabled(enabled)
 
+	def keyPressEvent(self, _):
+		pass
+
 if __name__ == "__main__":
 	KatanaZeroPatchGUI().exec_and_exit()
