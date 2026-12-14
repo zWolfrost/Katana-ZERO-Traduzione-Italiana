@@ -48,7 +48,7 @@ from strindex.filetypes.pe import SECTION_NAME
 
 # Formato degli URL dei file di patch.
 DOWNLOAD_ROOT = "https://raw.githubusercontent.com/zWolfrost/Katana-ZERO-Traduzione-Italiana/main/patches_v5/"
-KZ_EXE_URL = DOWNLOAD_ROOT + "kz_exe.txt.gz"
+KZ_EXE_URL = DOWNLOAD_ROOT + "kz_exe.tar.gz"
 KZ_DATAWIN_URL_FMT = DOWNLOAD_ROOT + "kz_datawin_{id}.tar.gz"
 
 def download_if_needed(url: str) -> Path:
