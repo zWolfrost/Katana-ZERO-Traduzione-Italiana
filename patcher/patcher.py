@@ -49,7 +49,7 @@ from strindex.filetypes.pe import SECTION_NAME
 # Formato degli URL dei file di patch.
 DOWNLOAD_ROOT = "https://raw.githubusercontent.com/zWolfrost/Katana-ZERO-Traduzione-Italiana/main/patches_v5/"
 KZ_EXE_URL = DOWNLOAD_ROOT + "kz_exe.txt.gz"
-KZ_DATAWIN_URL_FMT = DOWNLOAD_ROOT + "kz_datawin_{id}.txt.gz"
+KZ_DATAWIN_URL_FMT = DOWNLOAD_ROOT + "kz_datawin_{id}.tar.gz"
 
 def download_if_needed(url: str) -> Path:
 	""" Se non esiste già nella cartella attuale, scarica il file. """
@@ -73,16 +73,6 @@ def download_if_needed(url: str) -> Path:
 			ssl._create_default_https_context = ssl._create_unverified_context
 			return download_if_needed(url)
 		raise ValueError(f"Errore durante il download del file all'url \"{url}\": {e}") from e
-
-def download_and_update_external_files(strindex_filepath: Path) -> None:
-	kz_datawin_strindex = strindex.utils.Strindex.read(strindex_filepath)
-
-	for i in range(kz_datawin_strindex.count):
-		download_url = DOWNLOAD_ROOT + kz_datawin_strindex.strings[i]
-		kz_datawin_strindex.strings[i] = download_if_needed(download_url).resolve().as_posix()
-		kz_datawin_strindex.external[kz_datawin_strindex.strings[i]] = None
-
-	kz_datawin_strindex.write(strindex_filepath)
 
 def normalize_to_dir(path: str | Path) -> Path:
 	""" Restituisci il percorso fino all'ultima cartella. """
@@ -157,7 +147,7 @@ def patch(game_dir: str | Path) -> str:
 
 	game_dir = normalize_to_dir(game_dir)
 
-	strindex.utils.Progress.init_global_instance(24, priority=1)
+	strindex.utils.Progress.init_global_instance(23, priority=1)
 
 	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
@@ -191,9 +181,6 @@ def patch(game_dir: str | Path) -> str:
 	# Scarica il file di patch strindex giusto per data.win
 	try:
 		kz_datawin_strindex_filepath = download_if_needed(KZ_DATAWIN_URL_FMT.format(id=datawin_hash))
-		strindex.utils.Progress.global_instance()
-
-		download_and_update_external_files(kz_datawin_strindex_filepath)
 		strindex.utils.Progress.global_instance()
 	except urllib.error.HTTPError as e:
 		if e.code == 404:
