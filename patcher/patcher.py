@@ -26,9 +26,6 @@
 # nuitka-project: --windows-console-mode=disable
 
 # nuitka-project: --nofollow-import-to=_hashlib
-# nuitka-project: --noinclude-dlls=libcrypto*
-# nuitka-project: --noinclude-dlls=libssl*
-
 # nuitka-project: --nofollow-import-to=lingua
 # nuitka-project: --nofollow-import-to=language_tool_python
 
@@ -147,7 +144,7 @@ def patch(game_dir: str | Path) -> str:
 
 	game_dir = normalize_to_dir(game_dir)
 
-	strindex.utils.Progress.init_global_instance(23, priority=1)
+	strindex.utils.Progress.init_global_instance(18, priority=1)
 
 	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
