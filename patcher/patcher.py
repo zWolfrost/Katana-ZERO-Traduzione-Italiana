@@ -85,10 +85,11 @@ def get_possible_game_dir() -> Path | None:
 
 	# Percorsi possibili per Katana ZERO.exe
 	POSSIBLE_LOCATIONS = [
+		*list(sys.argv),
+		os.getcwd(),
 		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO",
 		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO",
-		"~/.steam/steam/steamapps/common/Katana ZERO",
-		*list(sys.argv)
+		"~/.steam/steam/steamapps/common/Katana ZERO"
 	]
 
 	for path in POSSIBLE_LOCATIONS:
@@ -144,7 +145,7 @@ def patch(game_dir: str | Path) -> str:
 
 	game_dir = normalize_to_dir(game_dir)
 
-	strindex.utils.Progress.init_global_instance(18, priority=1)
+	strindex.utils.Progress.init_global_instance(17, priority=1)
 
 	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
