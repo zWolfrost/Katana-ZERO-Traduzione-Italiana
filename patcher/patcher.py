@@ -49,7 +49,7 @@ KZ_EXE_URL = DOWNLOAD_ROOT + "kz_exe.tar.gz"
 KZ_DATAWIN_URL_FMT = DOWNLOAD_ROOT + "kz_datawin_{id}.tar.gz"
 
 def download_if_needed(url: str) -> Path:
-	""" Se non esiste già nella cartella attuale, scarica il file. """
+	"""Se non esiste già nella cartella attuale, scarica il file."""
 
 	filename = Path(Path(url).name)
 
@@ -72,35 +72,35 @@ def download_if_needed(url: str) -> Path:
 		raise ValueError(f"Errore durante il download del file all'url \"{url}\": {e}") from e
 
 def normalize_to_dir(path: str | Path) -> Path:
-	""" Restituisci il percorso fino all'ultima cartella. """
+	"""Restituisci il percorso fino all'ultima cartella."""
 	path = Path(path)
 	return path if path.is_dir() else path.parent
 
 def is_game_dir(game_dir: str | Path) -> bool:
-	""" Controlla se i file di gioco da patchare esistono, e restituisci la cartella di gioco. """
+	"""Controlla se i file di gioco da patchare esistono, e restituisci la cartella di gioco."""
 	return all(filepath.is_file() for filepath in get_game_files(normalize_to_dir(game_dir)))
 
 def get_possible_game_dir() -> Path | None:
-	""" Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste. """
+	"""Restituisci il primo percorso valido per Katana ZERO.exe, o None se non esiste."""
 
 	# Percorsi possibili per Katana ZERO.exe
 	POSSIBLE_LOCATIONS = [
 		*list(sys.argv),
-		os.getcwd(),
+		Path.cwd(),
 		"%programfiles(x86)%/Steam/steamapps/common/Katana ZERO",
 		"%programfiles(x86)%/GOG Galaxy/Games/Katana ZERO",
 		"~/.steam/steam/steamapps/common/Katana ZERO"
 	]
 
 	for path in POSSIBLE_LOCATIONS:
-		path = normalize_to_dir(os.path.expandvars(path))
-		if is_game_dir(path):
-			return path
+		norm_path = normalize_to_dir(os.path.expandvars(path))
+		if is_game_dir(norm_path):
+			return norm_path
 
 	return None
 
 def get_game_files(game_dir: Path) -> tuple[Path, Path]:
-	""" Restituisci i percorsi dei file di gioco da patchare. """
+	"""Restituisci i percorsi dei file di gioco da patchare."""
 
 	return tuple(game_dir / filename for filename in (
 		"Katana ZERO.exe",
@@ -108,7 +108,7 @@ def get_game_files(game_dir: Path) -> tuple[Path, Path]:
 	))
 
 def remove(game_dir: str | Path) -> str:
-	""" Rimuove la patch dai file di gioco, ripristinando i backup se esistono. """
+	"""Rimuove la patch dai file di gioco, ripristinando i backup se esistono."""
 
 	game_dir = normalize_to_dir(game_dir)
 
@@ -141,7 +141,7 @@ def remove(game_dir: str | Path) -> str:
 	return "I file che avevano backup esistenti sono stati ripristinati, e i backup sono stati rimossi."
 
 def patch(game_dir: str | Path) -> str:
-	""" Rimuovi la patch (se già presente) e poi (ri)applicala. """
+	"""Rimuovi la patch (se già presente) e poi (ri)applicala."""
 
 	game_dir = normalize_to_dir(game_dir)
 
@@ -233,7 +233,7 @@ class KatanaZeroPatchGUI(strindex.gui.MainStrindexGUI):
 		self.set_custom_size()
 		self.resize(800, 0)
 
-		dir_edit.setText(dir.absolute().as_posix() if (dir := get_possible_game_dir()) else "")
+		dir_edit.setText(game_dir.absolute().as_posix() if (game_dir := get_possible_game_dir()) else "")
 
 	def update_action_button(self):
 		enabled = is_game_dir(self._required[0].text())
