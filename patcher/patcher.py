@@ -240,7 +240,7 @@ class KatanaZeroPatchGUI(strindex.gui.MainStrindexGUI):
 		for widget in self._actions:
 			widget.setEnabled(enabled)
 
-	def keyPressEvent(self, _):
+	def keyPressEvent(self, _: QtGui.QKeyEvent):
 		pass
 
 if __name__ == "__main__":
