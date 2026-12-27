@@ -11,7 +11,6 @@ patch_replace = { "ì" = "í", "Ì" = "Í", "ò" = "ó", "Ò" = "Ó" }
 clean_pattern = "\\[.*?\\]|\\*"
 whitelist = [ "latin", "spanish", "cyrillic" ]
 source_language = "es"
-target_language = "it"
 among_languages = [ "en", "ja", "ko", "de", "fr", "es", "pt", "ru", "zh" ]
 
 @d A ver...* Háblame de nuevo de los [r]tipos enmascarados... x2
