@@ -27,7 +27,6 @@
 
 # nuitka-project: --nofollow-import-to=_hashlib
 # nuitka-project: --nofollow-import-to=lingua
-# nuitka-project: --nofollow-import-to=language_tool_python
 
 # nuitka-project: --include-data-files=*.png=./
 
