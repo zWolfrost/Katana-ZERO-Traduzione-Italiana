@@ -111,14 +111,14 @@ def remove(game_dir: str | Path) -> str:
 
 	game_dir = normalize_to_dir(game_dir)
 
-	strindex.utils.Progress.init_global_instance(1, priority=1)
+	strindex.Progress.init_global_instance(1, priority=1)
 
 	has_backup = False
 
 	# Ripristina i file di gioco dai backup
 	for filepath in get_game_files(game_dir):
 		try:
-			strindex.core.unpatch(filepath)
+			strindex.unpatch(filepath)
 		except FileNotFoundError:
 			pass
 		else:
@@ -144,7 +144,7 @@ def patch(game_dir: str | Path) -> str:
 
 	game_dir = normalize_to_dir(game_dir)
 
-	strindex.utils.Progress.init_global_instance(17, priority=1)
+	strindex.Progress.init_global_instance(17, priority=1)
 
 	kz_exe_filepath, kz_datawin_filepath = get_game_files(game_dir)
 
@@ -152,12 +152,12 @@ def patch(game_dir: str | Path) -> str:
 	if SECTION_NAME.ljust(8, b"\x00") in kz_exe_filepath.read_bytes():
 		raise ValueError("La patch è stata già applicata in precedenza.")
 
-	strindex.utils.Progress.global_instance()
+	strindex.Progress.global_instance()
 
 	# Scarica il file di patch strindex per Katana ZERO.exe
 	try:
 		kz_exe_strindex_filepath = download_if_needed(KZ_EXE_URL)
-		strindex.utils.Progress.global_instance()
+		strindex.Progress.global_instance()
 	except urllib.error.HTTPError as e:
 		if e.code == 404:
 			e.msg = (
@@ -167,18 +167,18 @@ def patch(game_dir: str | Path) -> str:
 		raise
 
 	# Patcha Katana ZERO.exe
-	strindex.core.patch(kz_exe_filepath, kz_exe_strindex_filepath, None)
+	strindex.patch(kz_exe_filepath, kz_exe_strindex_filepath, None)
 
 	print('Il file "Katana ZERO.exe" è stato patchato con successo.')
 
 	# Calcola l'hash di data.win
-	datawin_hash = strindex.utils.FileBuffer.read(kz_datawin_filepath).hash
-	strindex.utils.Progress.global_instance()
+	datawin_hash = strindex.FileBuffer.read(kz_datawin_filepath).hash
+	strindex.Progress.global_instance()
 
 	# Scarica il file di patch strindex giusto per data.win
 	try:
 		kz_datawin_strindex_filepath = download_if_needed(KZ_DATAWIN_URL_FMT.format(id=datawin_hash))
-		strindex.utils.Progress.global_instance()
+		strindex.Progress.global_instance()
 	except urllib.error.HTTPError as e:
 		if e.code == 404:
 			return (
@@ -189,13 +189,13 @@ def patch(game_dir: str | Path) -> str:
 		raise
 
 	# Patcha data.win
-	strindex.core.patch(kz_datawin_filepath, kz_datawin_strindex_filepath, None)
+	strindex.patch(kz_datawin_filepath, kz_datawin_strindex_filepath, None)
 
 	print('Il file "data.win" è stato patchato con successo.')
 
 	return "Patch completata con successo."
 
-class KatanaZeroPatchGUI(strindex.gui.MainStrindexGUI):
+class KatanaZeroPatchGUI(strindex.MainStrindexGUI):
 	def setup(self):
 		SELF_LOCATION = Path(__file__).parent.absolute()
 
