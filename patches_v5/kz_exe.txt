@@ -8,10 +8,6 @@ hash = "b40bda78"
 prefix_bytes = [ "24c7442404", "ec04c70424" ]
 ranges = [ "00441230:01233016" ]
 patch_replace = { "ì" = "í", "Ì" = "Í", "ò" = "ó", "Ò" = "Ó" }
-clean_pattern = "\\[.*?\\]|\\*"
-whitelist = [ "latin", "spanish", "cyrillic" ]
-source_language = "es"
-among_languages = [ "en", "ja", "ko", "de", "fr", "es", "pt", "ru", "zh" ]
 
 @d A ver...* Háblame de nuevo de los [r]tipos enmascarados... x2
 >> Dunque...* Parlami ancora di quegli [r]uomini con le maschere...
